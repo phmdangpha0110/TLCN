@@ -144,98 +144,125 @@ export default function Favorites() {
     <>
       <Header favCount={favIds.length} />
 
-      <div className="max-w-6xl mx-auto px-6 py-10">
-        <div className="flex items-center justify-between flex-wrap gap-3 mb-6">
-          <h1 className="text-2xl md:text-3xl font-extrabold bg-gradient-to-r from-purple-500 to-pink-500 bg-clip-text text-transparent">
-            Truyện yêu thích
-          </h1>
-          <div className="text-sm text-gray-500 font-extrabold">
-            Tổng: <span className="font-extrabold">{items.length}</span> truyện
-          </div>
-        </div>
-
-        {err && (
-          <div className="mb-4 rounded-xl border border-pink-200 bg-pink-50 text-pink-700 px-4 py-3">
-            {err}
-          </div>
-        )}
-
-        {loading ? (
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-5">
-            {Array.from({ length: 8 }).map((_, i) => (
-              <div
-                key={i}
-                className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden p-2 animate-pulse"
-              >
-                <div className="w-full h-56 bg-purple-100/60 rounded-lg" />
-                <div className="p-2 space-y-2">
-                  <div className="h-4 bg-purple-100/60 rounded w-4/5" />
-                  <div className="h-3 bg-purple-100/60 rounded w-2/5" />
-                  <div className="h-3 bg-purple-100/60 rounded w-full" />
-                </div>
+      <main className="min-h-screen bg-slate-100 py-8">
+        <div className="max-w-6xl mx-auto px-6">
+          {/* Header block */}
+          <div className="mb-6 rounded-3xl border border-slate-200 bg-white px-6 py-5 shadow-sm">
+            <div className="flex items-center justify-between flex-wrap gap-3">
+              <div>
+                <h1 className="text-2xl md:text-3xl font-semibold tracking-tight text-slate-800">
+                  Truyện yêu thích
+                </h1>
               </div>
-            ))}
+
+              <div className="rounded-full bg-slate-100 px-4 py-2 text-sm text-slate-600">
+                Tổng:{" "}
+                <span className="font-semibold text-slate-800">
+                  {items.length}
+                </span>{" "}
+                truyện
+              </div>
+            </div>
           </div>
-        ) : items.length === 0 ? (
-          <div className="rounded-2xl border border-gray-200 bg-white p-8 text-center">
-            <div className="text-4xl mb-2">💜</div>
-            <h2 className="text-lg font-semibold mb-1">Chưa có truyện nào trong danh sách yêu thích</h2>
-            <p className="text-gray-600 mb-4">
-              Hãy vào trang chi tiết truyện và bấm <span className="font-medium">“Thêm vào yêu thích”</span>.
-            </p>
-            <Link
-              to="/home"
-              className="inline-block px-5 py-2 rounded-xl bg-gradient-to-r from-purple-500 to-pink-500 text-white font-medium shadow hover:shadow-md transition"
-            >
-              Khám phá truyện
-            </Link>
-          </div>
-        ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-5">
-            {items.map((b) => (
-              <div
-                key={b.id}
-                className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden flex flex-col"
+
+          {err && (
+            <div className="mb-4 rounded-2xl border border-rose-200 bg-rose-50 text-rose-700 px-4 py-3 shadow-sm">
+              {err}
+            </div>
+          )}
+
+          {loading ? (
+            <div className="grid grid-cols-2 gap-5 sm:grid-cols-3 lg:grid-cols-4">
+              {Array.from({ length: 8 }).map((_, i) => (
+                <div
+                  key={i}
+                  className="animate-pulse overflow-hidden rounded-3xl border border-slate-200 bg-white p-3 shadow-sm"
+                >
+                  <div className="h-56 w-full rounded-2xl bg-slate-200/80" />
+                  <div className="mt-3 space-y-2">
+                    <div className="h-4 w-4/5 rounded bg-slate-200/80" />
+                    <div className="h-3 w-2/5 rounded bg-slate-200/80" />
+                    <div className="h-3 w-full rounded bg-slate-200/80" />
+                  </div>
+                  <div className="mt-4 flex gap-2">
+                    <div className="h-9 flex-1 rounded-xl bg-slate-200/80" />
+                    <div className="h-9 w-24 rounded-xl bg-slate-200/80" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : items.length === 0 ? (
+            <div className="rounded-3xl border border-slate-200 bg-white p-10 text-center shadow-sm">
+              <div className="mb-3 text-4xl">🤍</div>
+              <h2 className="text-lg font-semibold text-slate-800 mb-2">
+                Chưa có truyện nào trong danh sách yêu thích
+              </h2>
+              <p className="text-slate-600 mb-5">
+                Hãy vào trang chi tiết truyện và bấm{" "}
+                <span className="font-medium">“Thêm vào yêu thích”</span>.
+              </p>
+              <Link
+                to="/home"
+                className="inline-flex items-center rounded-2xl bg-slate-900 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-indigo-700 hover:text-white hover:scale-[1.04] hover:shadow-xl"
               >
-                {/* Giữ nguyên đường dẫn UI cũ */}
-                <Link to={`/detail/${b.id}`} className="block">
-                  <img
-                    src={b.cover}
-                    alt={b.title}
-                    className="w-full h-56 object-cover"
-                  />
-                </Link>
-                <div className="p-4 flex-1 flex flex-col">
-                  <Link to={`/detail/${b.id}`} className="font-semibold hover:underline line-clamp-2">
-                    {b.title}
+                Khám phá truyện
+              </Link>
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 gap-5 sm:grid-cols-3 lg:grid-cols-4">
+              {items.map((b) => (
+                <div
+                  key={b.id}
+                  className="group flex flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-md"
+                >
+                  {/* Giữ nguyên đường dẫn UI cũ */}
+                  <Link to={`/detail/${b.id}`} className="block overflow-hidden">
+                    <img
+                      src={b.cover}
+                      alt={b.title}
+                      className="h-56 w-full object-cover transition duration-300 group-hover:scale-[1.02]"
+                    />
                   </Link>
-                  <div className="text-sm text-gray-500 mt-1 line-clamp-1">
-                    {b.author}
-                  </div>
-                  <p className="text-sm text-gray-600 mt-2 line-clamp-3">
-                    {b.description}
-                  </p>
-                  <div className="mt-auto pt-4 flex items-center justify-between gap-2">
+
+                  <div className="flex flex-1 flex-col p-4">
                     <Link
-                      to={`/novel/${b.id}/chuong/1`}
-                      className="px-3 py-2 rounded-xl bg-gradient-to-r from-purple-500 to-pink-500 text-white text-sm font-medium hover:shadow transition"
+                      to={`/detail/${b.id}`}
+                      className="line-clamp-2 text-base font-semibold text-slate-800 transition hover:text-slate-950"
                     >
-                      Đọc ngay
+                      {b.title}
                     </Link>
-                    <button
-                      onClick={() => handleRemove(b.id)}
-                      className="px-3 py-2 rounded-xl border border-gray-200 bg-white text-gray-700 text-sm hover:bg-gray-50 transition"
-                      title="Bỏ khỏi yêu thích"
-                    >
-                      Bỏ ❤️
-                    </button>
+
+                    <div className="mt-1 line-clamp-1 text-sm text-slate-500">
+                      {b.author}
+                    </div>
+
+                    <p className="mt-2 line-clamp-3 text-sm leading-6 text-slate-600">
+                      {b.description}
+                    </p>
+
+                    <div className="mt-auto pt-4 flex items-center justify-between gap-2">
+                      <Link
+                        to={`/novel/${b.id}/chuong/1`}
+                        className="inline-flex items-center rounded-2xl bg-slate-900 px-3.5 py-2 text-sm font-medium text-white transition hover:bg-indigo-700 hover:text-white hover:scale-[1.04] hover:shadow-xl"
+                      >
+                        Đọc ngay
+                      </Link>
+
+                      <button
+                        onClick={() => handleRemove(b.id)}
+                        className="rounded-2xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-700 transition hover:bg-slate-50"
+                        title="Bỏ khỏi yêu thích"
+                      >
+                        Bỏ ❤️
+                      </button>
+                    </div>
                   </div>
                 </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </main>
 
       <Footer />
     </>

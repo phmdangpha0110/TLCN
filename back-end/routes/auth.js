@@ -38,6 +38,7 @@ router.post("/login", async (req, res) => {
         email: u.email,
         avatar: u.avatar,
         role: u.role,
+        bio: u.bio || "",
       },
     });
   } catch (err) {
@@ -57,12 +58,18 @@ router.get("/me", async (req, res) => {
     const payload = jwt.verify(token, JWT_SECRET);
     const u = await User.findById(payload.id).lean();
     if (!u) return res.status(404).json({ message: "User not found" });
+    const followersCount = await User.countDocuments({
+      followAuthors: u._id,
+    });
     return res.json({
       id: u._id,
+      _id: u._id,
       name: u.name,
       email: u.email,
       avatar: u.avatar,
       role: u.role,
+      bio: u.bio || "",
+      followersCount,
     });
   } catch {
     return res.status(401).json({ message: "Token không hợp lệ" });
@@ -87,8 +94,8 @@ router.post("/register", async (req, res) => {
       const token = jwt.sign({ id: u._id }, JWT_SECRET, { expiresIn: "7d" });
       res.json({
         token,
-        user: { id: u._id, name: u.name, email: u.email, avatar: u.avatar, role: u.role },
-      });
+        user: { id: u._id, name: u.name, email: u.email, avatar: u.avatar, role: u.role, bio: u.bio || "" },
+            });
     } catch (err) {
       console.error("POST /auth/register error:", err);
       res.status(500).json({ message: "Server error" });
@@ -123,22 +130,24 @@ router.post("/google", async (req, res) => {
     let user = await User.findOne({ email });
 
     if (!user) {
+      const randomHash = await bcrypt.hash(`google:${googleId}:${Date.now()}`, 10);
+
       user = new User({
         email,
         name,
         avatar,
-        googleId,          // thêm field này nếu schema đã có / hoặc bạn thêm mới
-        provider: "google", // nếu schema có field này
-        // không set password -> user chỉ đăng nhập bằng Google
+        googleId,
+        provider: "google",
+        password: randomHash,
+        role: "user",
+        status: "active",
       });
 
       await user.save();
     } else {
-      // optional: nếu user đã tồn tại nhưng chưa lưu googleId, ta cập nhật
-      if (!user.googleId) {
-        user.googleId = googleId;
-        await user.save();
-      }
+      if (!user.googleId) user.googleId = googleId;
+      if (!user.provider) user.provider = "google";
+      await user.save();
     }
 
     // 3. Tạo JWT giống với login thường
@@ -157,6 +166,7 @@ router.post("/google", async (req, res) => {
         name: user.name,
         avatar: user.avatar,
         role: user.role, // nếu schema có
+        bio: user.bio || "",
       },
     });
   } catch (err) {

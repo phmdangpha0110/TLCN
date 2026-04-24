@@ -5,6 +5,7 @@ const userSchema = new mongoose.Schema({
   email: { type: String, required: true, unique: true, index: true },
   password: { type: String, required: true },
   avatar: String,
+  bio: { type: String, default: "" },
   role: { type: String, enum: ["user", "author", "admin"], default: "user" },
   status: { type: String, enum: ["active", "suspended"], default: "active" },
 
@@ -18,6 +19,8 @@ const userSchema = new mongoose.Schema({
 
   createdAt: { type: Date, default: Date.now },
   followAuthors: [{ type: mongoose.Schema.Types.ObjectId, ref: "User" }],
+  googleId: { type: String, index: true, sparse: true },
+  provider: { type: String, enum: ["local", "google"], default: "local" },
 
 });
 

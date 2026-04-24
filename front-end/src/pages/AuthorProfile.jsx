@@ -16,7 +16,6 @@ export default function AuthorProfile() {
   const [followLoading, setFollowLoading] = useState(false);
   const [error, setError] = useState("");
 
-  // ===== Load thông tin tác giả =====
   useEffect(() => {
     if (id) {
       loadProfile();
@@ -74,7 +73,6 @@ export default function AuthorProfile() {
     }
   }
 
-  // ===== Follow / Unfollow =====
   async function handleToggleFollow() {
     try {
       if (!id) return;
@@ -106,14 +104,13 @@ export default function AuthorProfile() {
     }
   }
 
-  // ===== Render =====
   if (loading) {
     return (
       <>
         <Header />
-        <div className="min-h-screen bg-gray-50 py-6">
+        <div className="min-h-screen bg-slate-100 py-6 sm:py-8">
           <div className="max-w-5xl mx-auto px-4">
-            <div className="bg-white shadow-sm rounded-2xl px-6 py-10 text-center text-gray-600">
+            <div className="rounded-3xl border border-slate-200 bg-white px-6 py-12 text-center text-slate-600 shadow-sm">
               Đang tải thông tin tác giả...
             </div>
           </div>
@@ -127,9 +124,9 @@ export default function AuthorProfile() {
     return (
       <>
         <Header />
-        <div className="min-h-screen bg-gray-50 py-6">
+        <div className="min-h-screen bg-slate-100 py-6 sm:py-8">
           <div className="max-w-5xl mx-auto px-4">
-            <div className="bg-white shadow-sm rounded-2xl px-6 py-10 text-center text-gray-600">
+            <div className="rounded-3xl border border-slate-200 bg-white px-6 py-12 text-center text-slate-600 shadow-sm">
               {error || "Không tìm thấy thông tin tác giả."}
             </div>
           </div>
@@ -143,89 +140,98 @@ export default function AuthorProfile() {
     <>
       <Header />
 
-      <div className="min-h-screen bg-gray-50 py-6">
+      <div className="min-h-screen bg-slate-100 py-6 sm:py-8">
         <div className="max-w-5xl mx-auto px-4 space-y-6">
-          {/* Card thông tin tác giả */}
-          <div className="bg-white shadow-sm rounded-2xl p-6 flex flex-col md:flex-row gap-6">
-            <img
-              src={author.avatar || "https://via.placeholder.com/160"}
-              alt={author.name}
-              className="w-28 h-28 md:w-32 md:h-32 rounded-full object-cover ring-2 ring-purple-200"
-            />
-
-            <div className="flex-1 min-w-0">
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <h1 className="text-2xl font-bold text-gray-800">
-                    {author.name}
-                  </h1>
-                  {author.country && (
-                    <p className="text-sm text-gray-500 mt-1">
-                      {author.country}
-                    </p>
-                  )}
-                  <div className="flex flex-wrap items-center gap-4 mt-3 text-sm text-gray-600">
-                    <span>
-                      <span className="font-semibold text-gray-800">
-                        {followersCount}
-                      </span>{" "}
-                      người theo dõi
-                    </span>
-                    <span>
-                      <span className="font-semibold text-gray-800">
-                        {works.length}
-                      </span>{" "}
-                      tác phẩm
-                    </span>
-                  </div>
-                </div>
-
-                <button
-                  onClick={handleToggleFollow}
-                  disabled={followLoading}
-                  className={`px-4 py-2 rounded-xl text-sm font-medium border transition whitespace-nowrap ${
-                    isFollowing
-                      ? "bg-gradient-to-r from-purple-500 to-pink-500 text-white border-transparent shadow-sm"
-                      : "border-purple-200 text-purple-700 hover:bg-purple-50"
-                  }`}
-                >
-                  {isFollowing ? "Bỏ theo dõi" : "Theo dõi"}
-                </button>
+          {/* Header Card */}
+          <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
+            <div className="flex flex-col gap-6 md:flex-row md:items-center">
+              <div className="flex justify-center md:block">
+                <img
+                  src={author.avatar || "https://via.placeholder.com/160"}
+                  alt={author.name}
+                  className="h-24 w-24 rounded-full object-cover ring-4 ring-slate-100 shadow-sm md:h-28 md:w-28"
+                />
               </div>
 
-              {/* dẫn về trang authors */}
-              <div className="mt-3 text-xs text-gray-500">
-                <Link
-                  to="/authors"
-                  className="inline-flex items-center gap-1 text-purple-600 hover:text-purple-700"
-                >
-                  ← Quay lại danh sách tác giả
-                </Link>
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+                  <div className="min-w-0">
+                    <h1 className="truncate text-2xl font-semibold tracking-tight text-slate-800 sm:text-3xl">
+                      {author.name}
+                    </h1>
+
+                    <div className="mt-4 text-sm">
+                      <Link
+                        to="/authors"
+                        className="inline-flex items-center gap-1 text-slate-600 transition hover:text-indigo-700 hover:scale-[1.04]"
+                      >
+                        ← Quay lại danh sách tác giả
+                      </Link>
+                    </div>
+                  </div>
+
+                  <button
+                    onClick={handleToggleFollow}
+                    disabled={followLoading}
+                    className={`inline-flex w-full items-center justify-center rounded-2xl px-5 py-2.5 text-sm font-medium transition md:w-auto whitespace-nowrap ${
+                      isFollowing
+                        ? "bg-slate-900 text-white shadow-sm hover:bg-slate-800"
+                        : "border border-slate-300 bg-slate-900 text-white hover:bg-indigo-700 hover:text-white hover:scale-[1.04] hover:shadow-xl"
+                        
+                    }`}
+                  >
+                    {isFollowing ? "Bỏ theo dõi" : "Theo dõi"}
+                  </button>
+                </div>
               </div>
             </div>
           </div>
 
-          {/* Giới thiệu */}
+          {/* Stats */}
+          <div className="grid gap-4 md:grid-cols-2">
+            {[
+              {
+                label: "Tác phẩm",
+                value: String(works.length),
+              },
+              {
+                label: "Người theo dõi",
+                value: String(followersCount),
+              },
+            ].map((item, index) => (
+              <div
+                key={index}
+                className="rounded-3xl border border-slate-200 bg-white p-5 text-center shadow-sm"
+              >
+                <p className="text-2xl font-semibold text-slate-800">
+                  {item.value}
+                </p>
+                <p className="mt-1 text-sm text-slate-500">{item.label}</p>
+              </div>
+            ))}
+          </div>
+
+          {/* About */}
           {author.bio && (
-            <div className="bg-white shadow-sm rounded-2xl p-6">
-              <h2 className="text-lg font-semibold text-gray-800 mb-2">
+            <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
+              <h2 className="mb-3 text-lg font-semibold text-slate-800">
                 Giới thiệu
               </h2>
-              <p className="text-sm text-gray-700 whitespace-pre-line">
+              <p className="whitespace-pre-line text-sm leading-7 text-slate-700">
                 {author.bio}
               </p>
             </div>
           )}
 
-          {/* Danh sách tác phẩm */}
-          <div className="bg-white shadow-sm rounded-2xl p-6">
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-lg font-semibold text-gray-800">
-                Danh sách tác phẩm
+          {/* Works */}
+          <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
+            <div className="mb-5 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+              <h2 className="text-lg font-semibold text-slate-800">
+                Tác phẩm của {author.name}
               </h2>
-              <span className="text-sm text-gray-500">
+              <span className="text-sm text-slate-500">
                 Tổng:{" "}
-                <span className="font-medium text-gray-800">
+                <span className="font-medium text-slate-800">
                   {works.length}
                 </span>{" "}
                 truyện
@@ -233,40 +239,40 @@ export default function AuthorProfile() {
             </div>
 
             {works.length === 0 ? (
-              <p className="text-sm text-gray-600">
+              <p className="text-sm text-slate-600">
                 Tác giả chưa có tác phẩm nào.
               </p>
             ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-5">
+              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 md:grid-cols-3">
                 {works.map((n) => (
                   <div
                     key={n._id}
-                    className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden flex flex-col"
+                    className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-md"
                   >
-                    <div className="w-full h-40 bg-gray-100 overflow-hidden">
+                    <div className="h-44 w-full overflow-hidden bg-slate-100">
                       <img
                         src={n.cover || "https://via.placeholder.com/200x280"}
                         alt={n.title}
-                        className="w-full h-full object-cover"
+                        className="h-full w-full object-cover"
                       />
                     </div>
 
-                    <div className="p-4 flex-1 flex flex-col">
+                    <div className="flex min-h-[160px] flex-col p-4">
                       <h3
-                        className="font-semibold text-sm text-gray-800 line-clamp-2"
+                        className="line-clamp-2 text-sm font-semibold text-slate-800"
                         title={n.title}
                       >
                         {n.title}
                       </h3>
-                      <p className="text-xs text-gray-500 mt-1">
-                        {n.totalChapters || 0} chương •{" "}
-                        {n.status || "updating"}
+
+                      <p className="mt-2 text-xs text-slate-500">
+                        {n.totalChapters || 0} chương • {n.status || "updating"}
                       </p>
 
-                      <div className="mt-auto pt-3 flex justify-end">
+                      <div className="mt-auto flex justify-end gap-2 pt-4">
                         <Link
                           to={`/novel/${n._id || n.id}`}
-                          className="px-3 py-1.5 rounded-lg border border-gray-200 text-xs text-gray-700 hover:bg-gray-50 transition"
+                          className="mt-5 inline-flex w-full items-center justify-center rounded-2xl bg-slate-900 px-4 py-2.5 text-sm font-medium text-white transition-all duration-300 hover:bg-indigo-700 hover:text-white hover:scale-[1.04] hover:shadow-xl"
                         >
                           Xem chi tiết
                         </Link>
@@ -277,6 +283,12 @@ export default function AuthorProfile() {
               </div>
             )}
           </div>
+
+          {error && !author && (
+            <div className="rounded-3xl border border-rose-200 bg-rose-50 px-4 py-3 text-rose-700 shadow-sm">
+              {error}
+            </div>
+          )}
         </div>
       </div>
 

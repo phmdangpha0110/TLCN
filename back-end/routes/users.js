@@ -48,8 +48,8 @@ router.post("/login", async (req, res) => {
     const token = jwt.sign({ id: user._id }, JWT_SECRET, { expiresIn: "7d" });
     res.json({
       token,
-      user: { id: user._id, name: user.name, email: user.email, avatar: user.avatar, role: user.role },
-    });
+      user: { id: user._id, name: user.name, email: user.email, avatar: user.avatar, role: user.role, bio: user.bio || "" },
+        });
   } catch (err) {
     console.error("POST /users/login error:", err);
     return res.status(500).json({ message: "Server error", detail: isDev ? String(err?.message || err) : undefined });
@@ -65,8 +65,8 @@ router.get("/me", async (req, res) => {
     const payload = jwt.verify(token, JWT_SECRET);
     const u = await User.findById(payload.id).lean();
     if (!u) return res.status(404).json({ message: "User not found" });
-    res.json({ id: u._id, name: u.name, email: u.email, avatar: u.avatar, role: u.role });
-  } catch (err) {
+    res.json({ id: u._id, name: u.name, email: u.email, avatar: u.avatar, role: u.role, bio: u.bio || "" });
+    } catch (err) {
     console.error("GET /users/me error:", err);
     return res.status(401).json({ message: "Token không hợp lệ", detail: isDev ? String(err?.message || err) : undefined });
   }
@@ -96,18 +96,18 @@ router.get("/debug/counts", async (_req, res) => {
 router.put("/:id", async (req, res) => {
   try {
     const id = req.params.id;
-    const { name, email, avatar, password } = req.body;
-    const update = {};
+    const { name, email, avatar, bio, password } = req.body;    const update = {};
     if (name) update.name = name;
     if (email) update.email = email;
     if (avatar) update.avatar = avatar;
+    if (bio !== undefined) update.bio = bio;
     if (password) update.password = await bcrypt.hash(password, 10);
 
     const user = await User.findByIdAndUpdate(id, update, { new: true }).lean();
     if (!user) return res.status(404).json({ message: "User not found" });
 
-    res.json({ id: user._id, name: user.name, email: user.email, avatar: user.avatar, role: user.role });
-  } catch (err) {
+    res.json({ id: user._id, name: user.name, email: user.email, avatar: user.avatar, role: user.role, bio: user.bio || "" });
+    } catch (err) {
     console.error("PUT /users/:id error:", err);
     res.status(500).json({ message: "Server error", detail: String(err.message || err) });
   }

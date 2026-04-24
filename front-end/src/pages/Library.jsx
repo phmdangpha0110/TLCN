@@ -11,13 +11,13 @@ function ProgressBar({ pct = 0 }) {
   const v = Math.max(0, Math.min(100, Math.round(pct)));
   return (
     <div className="w-full">
-      <div className="h-2 rounded-full bg-purple-100 overflow-hidden">
+      <div className="h-2 overflow-hidden rounded-full bg-slate-200">
         <div
-          className="h-full bg-gradient-to-r from-purple-500 to-pink-500"
+          className="h-full rounded-full bg-slate-800 transition-all duration-300"
           style={{ width: `${v}%` }}
         />
       </div>
-      <div className="mt-1 text-xs text-gray-600">Hoàn thành {v}%</div>
+      <div className="mt-1 text-xs text-slate-500">Hoàn thành {v}%</div>
     </div>
   );
 }
@@ -25,35 +25,37 @@ function ProgressBar({ pct = 0 }) {
 /* ==== Book card ==== */
 function BookCard({ book }) {
   const hasTotal = Number(book.totalChapters) > 0;
-  const pct = hasTotal ? (Number(book.lastChapter) / Number(book.totalChapters)) * 100 : 0;
+  const pct = hasTotal
+    ? (Number(book.lastChapter) / Number(book.totalChapters)) * 100
+    : 0;
 
   return (
-    <div className="group rounded-2xl border border-purple-200/70 bg-white p-4 shadow-sm hover:shadow-pink-100 transition-shadow">
-      <div className="aspect-[3/4] w-full overflow-hidden rounded-xl ring-1 ring-purple-100">
+    <div className="group rounded-2xl border border-slate-200 bg-white p-3 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-md">
+      <div className="aspect-[3/4] w-full overflow-hidden rounded-xl bg-slate-100 ring-1 ring-slate-200">
         <img
           src={book.cover}
           alt={book.title}
-          className="h-full w-full object-cover object-center group-hover:scale-[1.02] transition-transform"
+          className="h-full w-full object-cover object-center transition-transform duration-300 group-hover:scale-[1.02]"
           loading="lazy"
         />
       </div>
 
       <div className="mt-3 min-w-0">
-        <h3 className="text-base font-semibold text-gray-900 line-clamp-2">
-          <Link to={`/novel/${book.id}`} className="hover:underline">
+        <h3 className="line-clamp-2 text-sm font-semibold text-slate-800">
+          <Link to={`/novel/${book.id}`} className="transition hover:text-slate-950">
             {book.title}
           </Link>
         </h3>
-        <p className="text-sm text-gray-600 mt-0.5">{book.author || ""}</p>
+        <p className="mt-1 text-xs text-slate-500">{book.author || ""}</p>
       </div>
 
       {/* Tiến độ đọc */}
       {book.lastChapter > 0 && (
-        <div className="mt-3">
+        <div className="mt-3 rounded-xl border border-slate-200 bg-slate-50 p-2.5">
           {hasTotal ? (
             <ProgressBar pct={pct} />
           ) : (
-            <div className="text-xs text-gray-600">
+            <div className="text-xs text-slate-600">
               Đã đọc đến chương {book.lastChapter}
             </div>
           )}
@@ -63,7 +65,7 @@ function BookCard({ book }) {
       <div className="mt-3 flex items-center">
         <Link
           to={`/novel/${book.id}/chuong/${Math.max(1, book.lastChapter || 1)}`}
-          className="inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-sm text-white bg-gradient-to-r from-purple-500 to-pink-500 hover:opacity-90"
+          className="inline-flex items-center gap-1 rounded-xl bg-slate-900 px-3 py-1.5 text-xs font-medium text-white transition-all duration-300 hover:bg-indigo-700 hover:text-white hover:scale-[1.04] hover:shadow-xl"
         >
           {book.lastChapter ? "Tiếp tục đọc" : "Đọc ngay"}
         </Link>
@@ -75,13 +77,13 @@ function BookCard({ book }) {
 /* ==== Loading skeleton ==== */
 function SkeletonCard() {
   return (
-    <div className="rounded-2xl border border-purple-200/70 p-4 animate-pulse bg-white">
-      <div className="aspect-[3/4] w-full rounded-xl bg-purple-100/60" />
+    <div className="animate-pulse rounded-2xl border border-slate-200 bg-white p-3 shadow-sm">
+      <div className="aspect-[3/4] w-full rounded-xl bg-slate-200/80" />
       <div className="mt-3 space-y-2">
-        <div className="h-4 bg-purple-100/60 rounded w-4/5" />
-        <div className="h-3 bg-purple-100/60 rounded w-2/5" />
+        <div className="h-4 w-4/5 rounded bg-slate-200/80" />
+        <div className="h-3 w-2/5 rounded bg-slate-200/80" />
       </div>
-      <div className="mt-3 h-7 bg-purple-100/60 rounded" />
+      <div className="mt-3 h-8 rounded-xl bg-slate-200/80" />
     </div>
   );
 }
@@ -171,7 +173,6 @@ export default function Library() {
     load()
       .then((list) => {
         if (!mounted) return;
-        // gắn tiến độ
         const mapped = (list || []).map((b) => ({
           ...b,
           lastChapter: getProgress(b.id) || 0,
@@ -196,7 +197,9 @@ export default function Library() {
 
   // sắp xếp theo tiến độ đọc giảm dần
   const sorted = useMemo(() => {
-    return [...filtered].sort((a, b) => (b.lastChapter || 0) - (a.lastChapter || 0));
+    return [...filtered].sort(
+      (a, b) => (b.lastChapter || 0) - (a.lastChapter || 0)
+    );
   }, [filtered]);
 
   // phân trang
@@ -211,18 +214,33 @@ export default function Library() {
   }, [sorted, page, pageSize]);
 
   return (
-    <div className="min-h-screen flex flex-col bg-white">
-      <Header onSearch={(kw) => { setQ(kw || ""); setPage(1); }} />
+    <div className="min-h-screen flex flex-col bg-slate-100">
+      <Header
+        onSearch={(kw) => {
+          setQ(kw || "");
+          setPage(1);
+        }}
+      />
 
-      <main className="flex-1 mx-auto max-w-7xl w-full px-4 sm:px-6 lg:px-8 pb-16">
+      <main className="mx-auto flex-1 w-full max-w-7xl px-4 pb-16 sm:px-6 lg:px-8">
         {/* Toolbar */}
-        <div className="sticky top-0 z-10 -mx-4 sm:-mx-6 lg:-mx-8 mb-6 border-b border-purple-100 bg-gradient-to-r from-purple-50 to-pink-50/80 backdrop-blur">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-4">
-            <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
-              <h1 className="text-2xl font-bold tracking-tight text-gray-900">Thư viện của tôi</h1>
-              <div className="text-sm text-gray-600">
+        <div className="sticky top-0 z-10 -mx-4 mb-6 border-b border-slate-200 bg-white/90 backdrop-blur-xl sm:-mx-6 lg:-mx-8">
+          <div className="mx-auto max-w-7xl px-4 py-4 sm:px-6 lg:px-8">
+            <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+              <div>
+                <h1 className="text-2xl font-semibold tracking-tight text-slate-800">
+                  Thư viện của tôi
+                </h1>
+                <p className="mt-1 text-sm text-slate-500">
+                  Lưu lại những truyện đang đọc để tiếp tục bất cứ lúc nào.
+                </p>
+              </div>
+
+              <div className="rounded-full bg-slate-100 px-4 py-2 text-sm text-slate-600">
                 Tổng:{" "}
-                <span className="font-semibold text-gray-900">{filtered.length}</span>{" "}
+                <span className="font-semibold text-slate-800">
+                  {filtered.length}
+                </span>{" "}
                 truyện
               </div>
             </div>
@@ -231,23 +249,27 @@ export default function Library() {
 
         {/* Grid */}
         {loading ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
             {Array.from({ length: pageSize }).map((_, i) => (
               <SkeletonCard key={i} />
             ))}
           </div>
         ) : sorted.length === 0 ? (
-          <div className="rounded-2xl border border-purple-200 p-10 text-center text-gray-600">
-            Chưa có truyện nào trong thư viện.<br />
+          <div className="rounded-3xl border border-slate-200 bg-white p-10 text-center text-slate-600 shadow-sm">
+            Chưa có truyện nào trong thư viện.
+            <br />
             Vào trang truyện và bấm <b>“Thêm vào thư viện”</b> để lưu lại.
             <div className="mt-4">
-              <Link to="/home" className="text-purple-600 hover:underline">
+              <Link
+                to="/home"
+                className="inline-flex items-center rounded-2xl border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+              >
                 ← Về trang chủ
               </Link>
             </div>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
             {paged.map((b) => (
               <BookCard key={b.id} book={b} />
             ))}
@@ -256,32 +278,40 @@ export default function Library() {
 
         {/* Pagination */}
         {sorted.length > 0 && (
-          <div className="mt-6 flex flex-col sm:flex-row items-center justify-between gap-3">
-            <div className="text-sm text-gray-600">
+          <div className="mt-6 flex flex-col items-center justify-between gap-3 sm:flex-row">
+            <div className="text-sm text-slate-600">
               Hiển thị
               <select
-                className="ml-2 rounded-lg border-purple-200 focus:border-purple-500 focus:ring-pink-500"
+                className="ml-2 rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-700 outline-none transition focus:border-slate-400 focus:ring-4 focus:ring-slate-100"
                 value={pageSize}
-                onChange={(e) => { setPageSize(Number(e.target.value)); setPage(1); }}
+                onChange={(e) => {
+                  setPageSize(Number(e.target.value));
+                  setPage(1);
+                }}
               >
                 {[6, 9, 12, 18].map((n) => (
-                  <option key={n} value={n}>{n}/trang</option>
+                  <option key={n} value={n}>
+                    {n}/trang
+                  </option>
                 ))}
               </select>
             </div>
+
             <div className="flex items-center gap-2">
               <button
-                className="px-3 py-1.5 rounded-lg border border-purple-200 hover:bg-purple-50 disabled:opacity-50"
+                className="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
                 disabled={page === 1}
               >
                 Trước
               </button>
-              <span className="text-sm text-gray-700">
+
+              <span className="text-sm text-slate-700">
                 {page}/{totalPages}
               </span>
+
               <button
-                className="px-3 py-1.5 rounded-lg border border-purple-200 hover:bg-purple-50 disabled:opacity-50"
+                className="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
                 onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
                 disabled={page === totalPages}
               >

@@ -33,21 +33,30 @@ export default function Profile() {
 
     const fromLS = getSessionUser();
     if (fromLS) {
-      if (mounted) {
-        setMe(fromLS);
-        setLoadingMe(false);
-      }
-      return () => {};
+      if (mounted) setMe(fromLS);
     }
 
-    const base = API_BASE || window.location.origin;
-    fetch(new URL("/api/auth/me", base))
-      .then((r) => (r.ok ? r.json() : null))
-      .then((u) => {
-        if (mounted) setMe(u && (u._id || u.id) ? u : null);
-      })
-      .catch((e) => mounted && setErr(e.message || "Lỗi tải người dùng"))
-      .finally(() => mounted && setLoadingMe(false));
+    const fetchMe = async () => {
+      try {
+        const u = await api.auth.meAuth();
+        if (!mounted) return;
+        const normalized = {
+          ...u,
+          id: u.id || u._id,
+          _id: u._id || u.id,
+        };
+        setMe(normalized);
+        localStorage.setItem("sessionUser", JSON.stringify(normalized));
+      } catch (e) {
+        if (!mounted) return;
+        if (!fromLS) setMe(null);
+        setErr(e.message || "Lỗi tải người dùng");
+      } finally {
+        if (mounted) setLoadingMe(false);
+      }
+    };
+
+    fetchMe();
 
     return () => {
       mounted = false;
@@ -245,7 +254,13 @@ export default function Profile() {
                 label: "Truyện đã đăng",
                 value: loadingBooks ? "…" : String(books.length),
               },
-              { label: "Người theo dõi", value: me?.followersCount || "—" },
+              {
+                label: "Người theo dõi",
+                value:
+                  typeof me?.followersCount === "number"
+                    ? me.followersCount
+                    : "—",
+              },
             ].map((item, index) => (
               <div
                 key={index}

@@ -3,9 +3,21 @@ import React, { useEffect, useRef, useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { api } from "../lib/api";
 
-// (Tuỳ chọn) truyền từ App hoặc lấy từ localStorage
-const getCurrentUserName = () =>
-  localStorage.getItem("currentUserName") || "Người dùng";
+function getSessionUser() {
+  try {
+    return JSON.parse(localStorage.getItem("sessionUser") || "null");
+  } catch {
+    return null;
+  }
+}
+
+function getCurrentUserName() {
+  const sessionUser = getSessionUser();
+  const fromSession =
+    sessionUser?.name || sessionUser?.fullname || sessionUser?.username || "";
+  const fromLegacy = localStorage.getItem("currentUserName") || "";
+  return (fromSession || fromLegacy || "").trim();
+}
 
 function useClickOutside(ref, onClose) {
   useEffect(() => {
@@ -18,7 +30,7 @@ function useClickOutside(ref, onClose) {
 }
 
 export default function Header({
-  unreadCount,   // <- bỏ default 0, để biết khi nào parent truyền xuống
+  unreadCount,
   onSearch,
 }) {
   const [query, setQuery] = useState("");
@@ -27,20 +39,20 @@ export default function Header({
   useClickOutside(profileRef, () => setOpenProfile(false));
 
   const nav = useNavigate();
-
   const userName = getCurrentUserName();
+  const isLoggedIn = Boolean(api.auth.getToken() && userName);
 
   const navItem =
-    "relative inline-flex items-center gap-2 px-3 py-2 rounded-lg text-sm transition";
+    "relative inline-flex items-center rounded-xl px-4 py-2 text-sm font-medium transition-all duration-200";
   const active =
-    "text-white bg-gradient-to-r from-purple-500 to-pink-500 shadow";
-  const inactive = "text-gray-800 hover:bg-purple-50";
+    "bg-slate-900 text-white shadow-sm";
+  const inactive =
+    "text-slate-600 hover:bg-slate-100 hover:text-slate-900";
 
   // ==== UNREAD NOTIFICATIONS (auto load nếu không truyền prop) ====
   const [internalUnread, setInternalUnread] = useState(0);
 
   useEffect(() => {
-    // Nếu parent đã truyền unreadCount -> dùng luôn, không tự fetch
     if (typeof unreadCount === "number") return;
 
     let cancelled = false;
@@ -64,11 +76,45 @@ export default function Header({
     };
   }, [unreadCount]);
 
-  // Số hiển thị trên badge: ưu tiên prop, fallback internal
   const badgeCount =
     typeof unreadCount === "number" ? unreadCount : internalUnread;
 
-  // ---- Debounce local search  (chỉ lọc trong trang hiện tại) ----
+  // ==== UNREAD CHATS ====
+  const [chatUnread, setChatUnread] = useState(0);
+
+  useEffect(() => {
+    if (!api.auth.getToken()) {
+      setChatUnread(0);
+      return;
+    }
+
+    let cancelled = false;
+
+    async function fetchChatUnread() {
+      try {
+        const res = await api.chats.listPartners();
+        const list = Array.isArray(res) ? res : res.items || [];
+        const totalUnread = list.reduce(
+          (sum, item) => sum + Number(item?.unread || 0),
+          0
+        );
+        if (!cancelled) setChatUnread(totalUnread);
+      } catch (err) {
+        console.error("Load unread chats error:", err);
+      }
+    }
+
+    fetchChatUnread();
+
+    const timer = setInterval(fetchChatUnread, 10000);
+
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+    };
+  }, [isLoggedIn]);
+
+  // ---- Debounce local search ----
   useEffect(() => {
     const t = setTimeout(() => {
       onSearch?.(query.trim());
@@ -78,29 +124,35 @@ export default function Header({
 
   const submitSearch = (e) => {
     e.preventDefault();
-    onSearch?.(query.trim()); // enter vẫn gọi lọc tại chỗ
+    onSearch?.(query.trim());
   };
 
-  // ==== ĐĂNG XUẤT ====
   function handleLogout() {
     api.auth.logout();
+    localStorage.removeItem("sessionUser");
     localStorage.removeItem("currentUserName");
     setOpenProfile(false);
     nav("/login");
   }
 
   return (
-    <header className="sticky top-0 z-40 border-b border-purple-100 bg-gradient-to-r from-purple-50 to-pink-50/80 backdrop-blur supports-[backdrop-filter]:bg-gradient-to-r supports-[backdrop-filter]:from-purple-50 supports-[backdrop-filter]:to-pink-50/60">
+    <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/85 backdrop-blur-xl supports-[backdrop-filter]:bg-white/75">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="flex h-16 items-center justify-between">
+        <div className="flex h-18 min-h-[72px] items-center justify-between gap-4">
           {/* Left: Brand */}
-          <Link to="/home" className="inline-flex items-center gap-2">
-            <div className="h-8 w-8 rounded-xl bg-gradient-to-br from-purple-500 to-pink-500 shadow ring-2 ring-white/70" />
-            <div className="text-lg font-bold text-gray-900">DKStory</div>
+          <Link to="/home" className="inline-flex items-center gap-3 shrink-0">
+            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-violet-500 via-fuchsia-500 to-pink-500 shadow-md shadow-violet-200/60">
+              <span className="text-sm font-bold text-white">DK</span>
+            </div>
+            <div className="leading-tight">
+              <div className="text-lg font-semibold tracking-tight text-slate-900">
+                DKStory
+              </div>
+            </div>
           </Link>
 
           {/* Center: nav (desktop) */}
-          <nav className="hidden lg:flex items-center gap-1">
+          <nav className="hidden lg:flex items-center gap-1 rounded-2xl border border-slate-200 bg-slate-50/80 p-1">
             <NavLink
               to="/home"
               end
@@ -137,30 +189,45 @@ export default function Header({
             >
               Thư viện
             </NavLink>
+
             <NavLink
               to="/chat"
               className={({ isActive }) =>
                 `${navItem} ${isActive ? active : inactive}`
               }
             >
-              Chat
+              {({ isActive }) => (
+                <span className="relative inline-flex items-center">
+                  Chat
+                  {chatUnread > 0 && (
+                    <span
+                      className={`absolute -right-3 -top-2 inline-flex h-5 min-w-[1.15rem] items-center justify-center rounded-full px-1 text-[10px] font-semibold shadow ${
+                        isActive
+                          ? "bg-rose-500 text-white"
+                          : "bg-gradient-to-r from-rose-500 to-pink-500 text-white"
+                      }`}
+                    >
+                      {chatUnread}
+                    </span>
+                  )}
+                </span>
+              )}
             </NavLink>
-
           </nav>
 
-          {/* Right: search + actions */}
-          <div className="flex items-center gap-3">
+          {/* Right */}
+          <div className="flex items-center gap-2 sm:gap-3">
             {/* Search (desktop) */}
             <form onSubmit={submitSearch} className="hidden md:block">
               <div className="relative">
                 <input
                   type="text"
                   placeholder="Tìm trong trang này..."
-                  className="w-64 rounded-xl border-purple-200 bg-white/90 pl-10 pr-3 py-2 text-sm shadow-sm placeholder:text-gray-400 focus:border-purple-500 focus:ring-pink-500"
+                  className="w-64 lg:w-72 rounded-2xl border border-slate-200 bg-slate-50/90 pl-11 pr-4 py-2.5 text-sm text-slate-700 shadow-sm outline-none placeholder:text-slate-400 transition focus:border-slate-300 focus:bg-white focus:ring-4 focus:ring-slate-100"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                 />
-                <div className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">
+                <div className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-400">
                   <svg
                     viewBox="0 0 24 24"
                     fill="none"
@@ -178,7 +245,7 @@ export default function Header({
             {/* Notifications */}
             <Link
               to="/notifications"
-              className="relative inline-flex h-10 w-10 items-center justify-center rounded-xl bg-white/90 text-gray-700 ring-1 ring-purple-100 hover:bg-purple-50"
+              className="relative inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-slate-200 bg-white text-slate-600 shadow-sm transition hover:bg-slate-50 hover:text-slate-900"
               aria-label="Notifications"
               title="Thông báo"
             >
@@ -192,26 +259,40 @@ export default function Header({
                 <path d="M15 17h5l-1.4-1.4A2 2 0 0 1 18 14.2V11a6 6 0 1 0-12 0v3.2c0 .5-.2 1-.6 1.4L4 17h5" />
                 <path d="M9 21a3 3 0 0 0 6 0" />
               </svg>
+
               {badgeCount > 0 && (
-                <span className="absolute -right-1 -top-1 inline-flex h-5 min-w-[1.1rem] items-center justify-center rounded-full bg-pink-500 px-1 text-[10px] font-semibold text-white">
+                <span className="absolute -right-1 -top-1 inline-flex h-5 min-w-[1.15rem] items-center justify-center rounded-full bg-gradient-to-r from-rose-500 to-pink-500 px-1 text-[10px] font-semibold text-white shadow">
                   {badgeCount}
                 </span>
               )}
             </Link>
 
-            {/* User menu ... (phần còn lại giữ nguyên) */}
+            {/* User menu */}
             <div className="relative" ref={profileRef}>
               <button
-                onClick={() => setOpenProfile((v) => !v)}
-                className="inline-flex items-center gap-2 rounded-xl bg-white/90 px-2 py-1.5 text-sm text-gray-800 ring-1 ring-purple-100 hover:bg-purple-50"
-                title="Tài khoản"
+                onClick={() => {
+                  if (!isLoggedIn) {
+                    nav("/login");
+                    return;
+                  }
+                  setOpenProfile((v) => !v);
+                }}
+                className="inline-flex items-center gap-2 rounded-2xl border border-slate-200 bg-white px-2.5 py-1.5 text-sm text-slate-800 shadow-sm transition hover:bg-slate-50"
+                title={isLoggedIn ? "Tài khoản" : "Đăng nhập"}
                 type="button"
               >
-                <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-gradient-to-br from-purple-500 to-pink-500 text-white font-semibold">
-                  {userName.charAt(0).toUpperCase()}
+                <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-violet-500 to-fuchsia-500 text-sm font-semibold text-white shadow-sm">
+                  {(isLoggedIn ? userName : "Đ").charAt(0).toUpperCase()}
                 </span>
+
+                <div className="hidden sm:block max-w-[120px] truncate text-sm font-medium text-slate-700">
+                  {isLoggedIn ? userName : "Đăng nhập"}
+                </div>
+
                 <svg
-                  className="size-4 text-gray-500"
+                  className={`size-4 text-slate-400 transition-transform duration-200 ${
+                    isLoggedIn && openProfile ? "rotate-180" : ""
+                  }`}
                   viewBox="0 0 24 24"
                   fill="none"
                   stroke="currentColor"
@@ -221,40 +302,52 @@ export default function Header({
                 </svg>
               </button>
 
-              {openProfile && (
-                <div className="absolute right-0 mt-2 w-48 rounded-xl border border-purple-100 bg-white p-2 shadow-lg">
-                  <div className="px-3 py-2 text-xs text-gray-500">
-                    Đang đăng nhập: <b className="text-gray-800">{userName}</b>
+              {isLoggedIn && openProfile && (
+                <div className="absolute right-0 mt-3 w-60 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl shadow-slate-200/60">
+                  <div className="border-b border-slate-100 bg-slate-50/70 px-4 py-3">
+                    <div className="text-xs font-medium uppercase tracking-wide text-slate-400">
+                      Đang đăng nhập
+                    </div>
+                    <div className="mt-1 truncate text-sm font-semibold text-slate-800">
+                      {userName}
+                    </div>
                   </div>
-                  <NavLink
-                    to="/profile"
-                    onClick={() => setOpenProfile(false)}
-                    className="block rounded-lg px-3 py-2 text-sm text-gray-800 hover:bg-purple-50"
-                  >
-                    Hồ sơ cá nhân
-                  </NavLink>
-                  <NavLink
-                    to="/notifications"
-                    onClick={() => setOpenProfile(false)}
-                    className="block rounded-lg px-3 py-2 text-sm text-gray-800 hover:bg-purple-50"
-                  >
-                    Thông báo
-                  </NavLink>
-                  <NavLink
-                    to="/favorites"
-                    onClick={() => setOpenProfile(false)}
-                    className="block rounded-lg px-3 py-2 text-sm text-gray-800 hover:bg-pink-50"
-                  >
-                    Danh sách yêu thích
-                  </NavLink>
-                  <hr className="my-1 border-purple-100" />
-                  <button
-                    type="button"
-                    onClick={handleLogout}
-                    className="w-full text-left rounded-lg px-3 py-2 text-sm text-gray-800 hover:bg-pink-50"
-                  >
-                    Đăng xuất
-                  </button>
+
+                  <div className="p-2">
+                    <NavLink
+                      to="/profile"
+                      onClick={() => setOpenProfile(false)}
+                      className="block rounded-xl px-3 py-2.5 text-sm text-slate-700 transition hover:bg-slate-100 hover:text-slate-900"
+                    >
+                      Hồ sơ cá nhân
+                    </NavLink>
+
+                    <NavLink
+                      to="/notifications"
+                      onClick={() => setOpenProfile(false)}
+                      className="block rounded-xl px-3 py-2.5 text-sm text-slate-700 transition hover:bg-slate-100 hover:text-slate-900"
+                    >
+                      Thông báo
+                    </NavLink>
+
+                    <NavLink
+                      to="/favorites"
+                      onClick={() => setOpenProfile(false)}
+                      className="block rounded-xl px-3 py-2.5 text-sm text-slate-700 transition hover:bg-slate-100 hover:text-slate-900"
+                    >
+                      Danh sách yêu thích
+                    </NavLink>
+
+                    <div className="my-2 border-t border-slate-100" />
+
+                    <button
+                      type="button"
+                      onClick={handleLogout}
+                      className="w-full rounded-xl px-3 py-2.5 text-left text-sm text-rose-600 transition hover:bg-rose-50"
+                    >
+                      Đăng xuất
+                    </button>
+                  </div>
                 </div>
               )}
             </div>
@@ -262,16 +355,16 @@ export default function Header({
         </div>
 
         {/* Mobile search */}
-        <form onSubmit={submitSearch} className="md:hidden pb-3">
+        <form onSubmit={submitSearch} className="md:hidden pb-4">
           <div className="relative">
             <input
               type="text"
               placeholder="Tìm trong trang này..."
-              className="w-full rounded-xl border-purple-200 bg-white/90 pl-10 pr-3 py-2 text-sm shadow-sm placeholder:text-gray-400 focus:border-purple-500 focus:ring-pink-500"
+              className="w-full rounded-2xl border border-slate-200 bg-slate-50/90 pl-11 pr-4 py-2.5 text-sm text-slate-700 shadow-sm outline-none placeholder:text-slate-400 transition focus:border-slate-300 focus:bg-white focus:ring-4 focus:ring-slate-100"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
             />
-            <div className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">
+            <div className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-400">
               <svg
                 viewBox="0 0 24 24"
                 fill="none"

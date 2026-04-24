@@ -17,6 +17,7 @@ export default function EditProfile() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [avatar, setAvatar] = useState("");
+  const [bio, setBio] = useState("");
   const [password, setPassword] = useState(""); // optional
 
   // ============ helpers ============
@@ -46,11 +47,12 @@ export default function EditProfile() {
       })
       .then((u) => {
         if (!mounted) return;
-        // backend /users/me trả: { id, name, email, avatar, role }
+        // backend /users/me trả: { id, name, email, avatar, role, bio }        setUserId(u.id);
         setUserId(u.id);
         setName(u.name || "");
         setEmail(u.email || "");
         setAvatar(u.avatar || "");
+        setBio(u.bio || "");
       })
       .catch((e) => {
         if (!mounted) return;
@@ -77,6 +79,7 @@ export default function EditProfile() {
     if (name?.trim()) body.name = name.trim();
     if (email?.trim()) body.email = email.trim();
     if (avatar?.trim()) body.avatar = avatar.trim();
+    body.bio = bio?.trim?.() ?? "";
     if (password?.trim()) body.password = password.trim();
 
     try {
@@ -95,6 +98,7 @@ export default function EditProfile() {
         email: data.email || email,
         avatar: data.avatar || avatar,
         role: data.role,
+        bio: data.bio ?? bio,
       };
       localStorage.setItem("sessionUser", JSON.stringify(cached));
 
@@ -164,6 +168,16 @@ export default function EditProfile() {
                   placeholder="you@example.com"
                   required
                 />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-800 mb-1">Giới thiệu</label>
+                <textarea
+                  className="w-full rounded-xl border border-purple-200 focus:border-purple-500 focus:ring-pink-500 px-3 py-2 min-h-[120px]"
+                  value={bio}
+                  onChange={(e) => setBio(e.target.value)}
+                  placeholder="Viết vài dòng giới thiệu về bạn, sở thích, thể loại yêu thích..."
+                />
+                <p className="text-xs text-gray-500 mt-1">Hiển thị trên hồ sơ cá nhân.</p>
               </div>
 
               <div>

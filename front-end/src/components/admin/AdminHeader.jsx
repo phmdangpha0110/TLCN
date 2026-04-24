@@ -97,11 +97,6 @@ export default function AdminHeader({
               Tác phẩm
             </NavLink>
 
-            {/* Bình luận */}
-            <NavLink to="/admin/comments" className={navLinkCls}>
-              Bình luận
-            </NavLink>
-
             {/* Thông báo */}
             <NavLink to="/admin/notifications" className={navLinkCls}>
               Thông báo
